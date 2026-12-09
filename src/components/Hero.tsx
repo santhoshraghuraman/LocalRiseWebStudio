@@ -1,16 +1,14 @@
-import React, { useRef } from 'react';
 import { ArrowRight, ArrowUpRight, PenTool, Code2, Layers } from 'lucide-react';
 import { FEATURED_PROJECT_NEARVA as project, FOUNDER_HERO as copy } from '../data/content';
-import { Waterfront } from './Waterfront';
 import './night.css';
 import './studio-tokens.css';
 import './screen01-art.css';
 
 export function Hero() {
-  const scene = useRef<HTMLElement>(null);
+
   const icons=[PenTool,Code2,Layers];
-  return <section id="home" ref={scene} className="night-scene">
-    <Waterfront scene={scene}/>
+  return <section id="home" className="night-scene">
+
     <div className="night-inner"><div className="night-copy"><p className="eyebrow">{copy.eyebrow}</p>
     <h1><span className="headline-first">{copy.headline[0]}</span> <span>{copy.headline[1]}</span></h1><p className="intro-copy">{copy.description}</p>
     <div className="hero-actions"><a href="#contact" className="night-button">Start your project <ArrowRight size={18}/></a><a href="#portfolio" className="night-button secondary">Explore my work <ArrowUpRight size={17}/></a></div>

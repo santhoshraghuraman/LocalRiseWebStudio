@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import type { water } from './waterRenderer';
 
-// Shared scene presets. Existing lower sections keep their current surfaces.
+// Shared lighting presets for the chapter currently crossing the viewport.
 const states = [
   ['home', .38], ['portfolio', .32], ['services', .26], ['pricing', .20],
-  ['about', .26], ['experience', .32], ['contact', .22],
+  ['process', .21], ['about', .26], ['experience', .32], ['contact', .22],
 ] as const;
 
 export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
@@ -19,7 +19,7 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     const desktop=matchMedia('(min-width: 601px)');
     let ready=false,visible=false,disposed=false,pending=false,attempted=false;
     let renderer:ReturnType<typeof water>;
-    const size=()=>renderer?.size(element.clientWidth,element.clientHeight);
+    const size=()=>renderer?.size(layer.clientWidth,layer.clientHeight);
     const pointer = matchMedia('(pointer: fine) and (hover: hover)');
     let pointerX=0,pointerY=0;
     function place(){
@@ -51,7 +51,7 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
       const section=document.getElementById(id);
       if(section)chapters.observe(section);
     }
-    element.addEventListener('pointermove',move,{passive:true});
+    window.addEventListener('pointermove',move,{passive:true});
     element.addEventListener('pointerleave',center);
     async function update(){
       const motion=visible&&!document.hidden&&!reduced.matches;
@@ -73,18 +73,21 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     }
     const intersection=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;void update();});
     const resize=new ResizeObserver(size);
-    intersection.observe(element);resize.observe(element);
+    intersection.observe(element);resize.observe(layer);
     let timer=0;
     const afterLoad=()=>{timer=window.setTimeout(()=>{ready=true;void update();},1150);};
     if(document.readyState==='complete')afterLoad();else window.addEventListener('load',afterLoad,{once:true});
     reduced.addEventListener('change',update);desktop.addEventListener('change',update);
+    const contextLost = (event: Event) => { event.preventDefault(); renderer?.stop(); canvas.hidden=true; };
+    const contextRestored = () => { renderer=undefined; attempted=false; void update(); };
+    canvas.addEventListener('webglcontextlost',contextLost); canvas.addEventListener('webglcontextrestored',contextRestored);
     document.addEventListener('visibilitychange',update);window.addEventListener('scroll',scroll,{passive:true});
     return ()=>{
       disposed=true;clearTimeout(timer);intersection.disconnect();resize.disconnect();chapters.disconnect();
-      element.removeEventListener('pointermove',move);element.removeEventListener('pointerleave',center);renderer?.dispose();
+      window.removeEventListener('pointermove',move);element.removeEventListener('pointerleave',center);renderer?.dispose();
       reduced.removeEventListener('change',update);desktop.removeEventListener('change',update);
       document.removeEventListener('visibilitychange',update);window.removeEventListener('scroll',scroll);
-      window.removeEventListener('load',afterLoad);
+      window.removeEventListener('load',afterLoad); canvas.removeEventListener('webglcontextlost',contextLost); canvas.removeEventListener('webglcontextrestored',contextRestored);
     };
   },[scene]);
   return <div className="night-world" ref={world} data-chapter="home" aria-hidden="true">
@@ -94,4 +97,3 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     <div className="night-atmos" aria-hidden="true"><i/><b/></div>
   </div>;
 }
-
