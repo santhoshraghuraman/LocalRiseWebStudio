@@ -639,3 +639,11 @@ export const EXPERIENCES_DATA: ExperienceItem[] = [
   },
 ];
 
+
+export const FOUNDER_HERO = {
+  eyebrow: 'Independent software development studio',
+  headline: ['Good ideas deserve', 'exceptional execution.'],
+  description: "I'm Santhosh, founder of Local Rise Web Studio. I build websites, mobile applications and intelligent automation tailored to real business needs.",
+  capabilities: ['Thoughtful Design','Modern Engineering','Business-Focused Solutions'],
+  projectDescription: 'Hyperlocal service discovery marketplace.'
+};
