@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Bot, Code2, Globe2, Megaphone, Smartphone, ShoppingBag, Workflow } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -30,6 +30,7 @@ export function App() {
     <Navbar />
     <main id="main" tabIndex={-1}>
       <Hero />
+      <Suspense fallback={null}>
       <section id="portfolio" className="chapter discovery">
         <div className="chapter-inner">
           <header className="chapter-heading"><p className="eyebrow">Selected work</p><h2>Explore the work</h2></header>
@@ -50,6 +51,8 @@ export function App() {
           </article>)}</div>
         </div>
       </section>
+      </Suspense>
+      <Suspense fallback={null}>
       <section id="services" className="chapter expertise">
         <div className="chapter-inner">
           <header className="chapter-heading"><p className="eyebrow">Services</p><h2>What I can build for you</h2></header>
@@ -62,6 +65,8 @@ export function App() {
           <div className="technology"><h3>Technologies used in my work</h3><dl>{technologies.map(([label, stack])=><div key={label}><dt>{label}</dt><dd>{stack}</dd></div>)}</dl></div>
         </div>
       </section>
+      </Suspense>
+      <Suspense fallback={null}>
       <section id="pricing" className="chapter clarity">
         <div className="chapter-inner">
           <header className="chapter-heading"><p className="eyebrow">Pricing in INR</p><h2>Packages and pricing</h2><p>Review package inclusions and separate charges before requesting a written quote.</p></header>
@@ -76,11 +81,15 @@ export function App() {
           <details className="extra-costs"><summary>Separate charges and exclusions</summary><p>Package prices cover the agreed scope. Separate and third-party charges apply unless included in the written quotation. Publishing already included in the quotation is charged once.</p><dl>{SEPARATE_CHARGES_DATA.map(item=><div key={item.id}><dt>{item.title} <strong>{item.cost}</strong></dt><dd>{item.description}</dd></div>)}</dl></details>
         </div>
       </section>
+      </Suspense>
+      <Suspense fallback={null}>
       <section id="process" className="chapter clarity">
         <div className="chapter-inner"><header className="chapter-heading"><p className="eyebrow">Development process</p><h2>From first conversation to launch</h2></header>
           <ol className="process-line">{PROCESS_STEPS.map(step=><li key={step.number}><h3>{step.title}</h3><p>{step.description}</p><ul>{step.deliverables.map(item=><li key={item}>{item}</li>)}</ul></li>)}</ol>
         </div>
       </section>
+      </Suspense>
+      <Suspense fallback={null}>
       <section id="about" className="chapter connection">
         <div className="chapter-inner founder-layout"><header className="chapter-heading"><p className="eyebrow">Founder</p><h2>Santhosh R</h2><p>Freelance Web &amp; Mobile App Developer</p></header>
           <div><p className="founder-intro">I run Local Rise Web Studio as an independent software development business. I work directly with clients to understand what they need, agree on the scope, and build software they can use and maintain.</p>
@@ -89,7 +98,8 @@ export function App() {
           </div>
         </div>
       </section>
-      <Enquiry selection={selection} onSelection={selectEnquiry}/>
+      </Suspense>
+      <Suspense fallback={null}><Enquiry selection={selection} onSelection={selectEnquiry}/></Suspense>
     </main>
     <footer className="studio-footer"><div className="chapter-inner footer-grid">
       <div><a href="#home"><img src="/logo-horizontal-dark.svg" width="185" height="48" alt="Local Rise Web Studio"/></a><p>Independent software development studio</p></div>
