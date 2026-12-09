@@ -32,7 +32,7 @@ export const Process: React.FC = () => {
                   <span className="text-3xl font-extrabold font-mono text-[#0D1B3D] tracking-tight">
                     {step.number}
                   </span>
-                  <span className="text-xs font-bold text-[#F4B400] uppercase tracking-wider">
+                  <span className="text-xs font-bold text-[#765300] uppercase tracking-wider">
                     Phase {idx + 1}
                   </span>
                 </div>

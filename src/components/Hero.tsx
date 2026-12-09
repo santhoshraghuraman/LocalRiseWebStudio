@@ -1,24 +1,15 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { ArrowRight, ArrowUpRight, PenTool, Code2, Layers } from 'lucide-react';
 import { FEATURED_PROJECT_NEARVA as project, FOUNDER_HERO as copy } from '../data/content';
+import { Waterfront } from './Waterfront';
 import './night.css';
+import './studio-tokens.css';
 
 export function Hero() {
   const scene = useRef<HTMLElement>(null);
-  useEffect(()=>{
-    const el = scene.current;
-    if (!el) return;
-    let visible = true;
-    const update = () => el.classList.toggle('moving',visible && !document.hidden);
-    const observer = new IntersectionObserver(([entry])=>{visible=entry.isIntersecting; update()});
-    observer.observe(el);
-    document.addEventListener('visibilitychange',update);
-    return ()=>{observer.disconnect();document.removeEventListener('visibilitychange',update)};
-  },[]);
   const icons=[PenTool,Code2,Layers];
   return <section id="home" ref={scene} className="night-scene">
-    <picture className="night-art"><source media="(max-width:600px)" srcSet="/waterfront-mobile.webp"/><img src="/waterfront.webp" alt="" fetchPriority="high"/></picture>
-    <div className="night-atmos" aria-hidden="true"><i/><b/><em/></div>
+    <Waterfront scene={scene}/>
     <div className="night-inner"><div className="night-copy"><p className="eyebrow">{copy.eyebrow}</p>
     <h1>{copy.headline[0]} <span>{copy.headline[1]}</span></h1><p className="intro-copy">{copy.description}</p>
     <div className="hero-actions"><a href="#contact" className="night-button">Start your project <ArrowRight size={18}/></a><a href="#portfolio" className="night-button secondary">Explore my work <ArrowUpRight size={17}/></a></div>

@@ -50,7 +50,7 @@ export const FeaturedProjectShowcase: React.FC = () => {
 
             {/* Business Impact Box */}
             <div className="w-full p-4 sm:p-5 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD]">
-              <span className="text-[11px] font-bold text-[#0284C7] tracking-wider uppercase">
+              <span className="text-[11px] font-bold text-[#0369A1] tracking-wider uppercase">
                 Business Impact
               </span>
               <p className="mt-1 text-sm font-medium text-[#0C4A6E] leading-relaxed">
@@ -100,7 +100,7 @@ export const FeaturedProjectShowcase: React.FC = () => {
 
               {/* Secondary Reference Buttons (Accurate to requirements) */}
               <div
-                className="inline-flex items-center gap-2 px-4 py-3 text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-lg cursor-not-allowed select-none"
+                className="inline-flex items-center gap-2 px-4 py-3 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg cursor-not-allowed select-none"
                 title="Private proprietary repository"
               >
                 <GitFork className="w-3.5 h-3.5" />
@@ -108,7 +108,7 @@ export const FeaturedProjectShowcase: React.FC = () => {
               </div>
 
               <div
-                className="inline-flex items-center gap-2 px-4 py-3 text-xs font-semibold text-slate-400 bg-slate-50 border border-slate-200 rounded-lg cursor-not-allowed select-none"
+                className="inline-flex items-center gap-2 px-4 py-3 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg cursor-not-allowed select-none"
                 title="Full case study coming soon"
               >
                 <FileText className="w-3.5 h-3.5" />
