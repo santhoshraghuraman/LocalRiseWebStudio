@@ -17,12 +17,12 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement) {
       vec2 fit=min(vec2(1.),vec2(size.x*photo.y/(size.y*photo.x),size.y*photo.x/(size.x*photo.y)));
       float a=sin(p.y*124.+p.x*8.-clock*1.32);
       float b=sin(p.y*219.-p.x*13.+clock*.79);
-      float w=a*.0014+b*.0009;
+      float w=(a*.00116+b*.00072)*(.57+.43*smoothstep(.56,.78,p.y));
       if(tier>0.)w+=sin(p.y*378.+p.x*31.+clock*.53)*.00048;
-      vec3 c=texture2D(poster,(p-.5)*fit+.5+vec2(w+depth,w*.16)).rgb;
+      vec3 c=texture2D(poster,(p-.5)*fit+.5+vec2(w+depth,w*.12)).rgb;
       float fresnel=pow(clamp(1.-(p.y-.54)*3.,0.,1.),3.);
-      c+=vec3(.58,.46,.73)*max(0.,a*b)*(.009+fresnel*.016);
-      float mask=smoothstep(.55,.60,p.y)*(1.-smoothstep(.73,.81,p.y))*smoothstep(.015,.09,p.x)*(1.-smoothstep(.52,.69,p.x));
+      c+=vec3(.58,.46,.73)*max(0.,a*b)*(.006+fresnel*.012);
+      float mask=smoothstep(.575,.625,p.y)*(1.-smoothstep(.73,.81,p.y))*smoothstep(.015,.09,p.x)*(1.-smoothstep(.52,.69,p.x));
       gl_FragColor=vec4(c,mask*.87);
     }`
   ];

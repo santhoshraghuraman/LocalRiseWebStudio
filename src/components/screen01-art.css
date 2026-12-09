@@ -1,0 +1,56 @@
+/* Screen 01 uses one photograph-backed world. Future sections can opt into the same scene. */
+:root { --studio-anchor: 104px; --studio-opening: 1400ms; }
+main section[id] { scroll-margin-top: var(--studio-anchor); }
+.night-nav { padding-inline: clamp(14px,2.5vw,38px); gap: 14px; background:#0c0d1be8; }
+.night-nav nav { gap: clamp(7px,1.15vw,18px); }
+.night-nav > a { position:relative; flex:none; }
+.night-nav img { width:clamp(145px,13vw,184px); }
+.night-nav .wa { color:var(--soft); border-color:#625673; }
+.night-nav .wa:hover { background:#29243f; }
+.night-copy { max-width: min(100%,760px); }
+.night-copy h1 { text-wrap:balance; letter-spacing:-.054em; }
+.night-copy h1 .headline-first { color:var(--moon); }
+.intro-copy { max-width: 49ch; text-wrap:pretty; }
+.night-inner { padding-top:clamp(132px,17vh,188px); }
+.hero-actions { gap:12px; }
+.night-button { gap:10px; }
+.night-scene::before {
+  background:linear-gradient(90deg,#0b0d19eb 0%,#0b0d199e 37%,#0b0d1926 66%,#0b0d1970 100%),
+    linear-gradient(0deg,#0b0d19 1%,transparent 27%);
+}
+.night-world { position:absolute; z-index:var(--studio-poster-layer); inset:0; pointer-events:none; isolation:isolate; transform:translate(var(--world-x,0px),var(--world-y,0px)) scale(1.009); }
+.night-world .night-art img { animation:none; }
+.world-illumination { position:absolute; inset:0; z-index:0; background:radial-gradient(ellipse at 46% 32%,#b9a5e41b,transparent 52%); opacity:.38; }
+.night-feature { margin-top:clamp(52px,8.5vh,112px); min-height:217px; }
+.devices { height:clamp(160px,15vw,207px); margin-inline:4% 0; }
+.laptop { inset:1% 5% 3% 17%; transform:rotate(-2.25deg); }
+.laptop img { object-position:center 24%; }
+.phone { left:7%; bottom:0; height:96%; width:auto; aspect-ratio:365/741; border-radius:15% / 7%; transform:rotate(3deg); box-shadow:0 6px 18px #0009; }
+.night-nav { animation:opening-nav 720ms var(--studio-ease) both; }
+.night-copy { animation:opening-copy 860ms var(--studio-ease) both; }
+.night-feature { animation:opening-copy 900ms var(--studio-ease) 260ms both; }
+.world-illumination { animation:opening-light var(--studio-opening) ease-out both; }
+.night-nav > a::after { content:''; pointer-events:none; position:absolute; inset:5% 60% 5% -12%; background:radial-gradient(ellipse,#dfc7ff23,transparent 68%); animation:logo-dawn 1150ms ease-out both; }
+@keyframes opening-nav { from { transform:translateY(-4px); } }
+@keyframes opening-copy { from { transform:translateY(7px); } }
+@keyframes opening-light { from { opacity:0; } 55% { opacity:.72; } }
+@keyframes logo-dawn { from { opacity:0; } 52% { opacity:.7; } to { opacity:0; } }
+@media(max-width:1050px) { .night-copy{max-width:650px} .night-nav img{width:151px} }
+@media(max-width:600px) {
+  :root { --studio-anchor:84px; }
+  .night-nav img{width:134px}
+  .night-inner{padding-top:112px}
+  .night-copy h1{font-size:clamp(32px,8.65vw,39px); text-wrap:balance}
+  .night-feature{margin-top:64px}
+  .devices{height:clamp(130px,36vw,165px);margin:16px 0 4px}
+  .night-scene::before { background:linear-gradient(180deg,#0b0d19ac 3%,#0b0d19b5 47%,transparent 74%,#0b0d19); }
+}
+@media(prefers-reduced-motion:reduce){.night-world{transform:none}.night-nav::after,.night-nav > a::after{animation:none!important;opacity:0}}
+.world-illumination{opacity:var(--chapter-light,.38);transition:opacity 800ms ease}
+@media(min-width:1051px){.night-copy{max-width:min(100%,880px)}.night-copy h1{text-wrap:wrap}.night-copy h1>span{white-space:nowrap}}
+@media(max-width:600px){
+  .night-nav{backdrop-filter:none;background:#0c0d1bf5}
+  .night-world{transform:none}
+  .night-feature{animation:none}
+  .night-atmos i,.night-atmos b{animation:none}
+}

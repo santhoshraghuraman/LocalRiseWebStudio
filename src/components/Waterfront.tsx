@@ -2,18 +2,57 @@ import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import type { water } from './waterRenderer';
 
+// Shared scene presets. Existing lower sections keep their current surfaces.
+const states = [
+  ['home', .38], ['portfolio', .32], ['services', .26], ['pricing', .20],
+  ['about', .26], ['experience', .32], ['contact', .22],
+] as const;
+
 export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
   const poster=useRef<HTMLImageElement>(null);
   const surface=useRef<HTMLCanvasElement>(null);
+  const world=useRef<HTMLDivElement>(null);
   useEffect(()=>{
-    const element=scene.current,image=poster.current,canvas=surface.current;
-    if(!element||!image||!canvas)return;
+    const element=scene.current,image=poster.current,canvas=surface.current,layer=world.current;
+    if(!element||!image||!canvas||!layer)return;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const desktop=matchMedia('(min-width: 601px)');
     let ready=false,visible=false,disposed=false,pending=false,attempted=false;
     let renderer:ReturnType<typeof water>;
     const size=()=>renderer?.size(element.clientWidth,element.clientHeight);
-    const scroll=()=>renderer?.scroll(scrollY);
+    const pointer = matchMedia('(pointer: fine) and (hover: hover)');
+    let pointerX=0,pointerY=0;
+    function place(){
+      if(!layer || reduced.matches || !desktop.matches)return;
+      layer.style.setProperty('--world-x',String(pointerX)+'px');
+      layer.style.setProperty('--world-y',String(pointerY+Math.min(3,scrollY*.003))+'px');
+    }
+    const scroll=()=>{
+      if(!visible || reduced.matches)return;
+      renderer?.scroll(scrollY);
+      place();
+    };
+    const move=(event:PointerEvent)=>{
+      if(!visible||!pointer.matches||!desktop.matches||reduced.matches)return;
+      pointerX=(event.clientX/innerWidth-.5)*5;
+      pointerY=(event.clientY/innerHeight-.5)*3;
+      place();
+    };
+    const center=()=>{pointerX=pointerY=0;place();};
+    const chapters=new IntersectionObserver(entries=>{
+      const current=entries.find(entry=>entry.isIntersecting);
+      const state=states.find(([id])=>id===current?.target.id);
+      if(layer && state){
+        layer.dataset.chapter=state[0];
+        layer.style.setProperty('--chapter-light',String(state[1]));
+      }
+    },{rootMargin:'-30% 0px -55% 0px'});
+    for(const [id] of states){
+      const section=document.getElementById(id);
+      if(section)chapters.observe(section);
+    }
+    element.addEventListener('pointermove',move,{passive:true});
+    element.addEventListener('pointerleave',center);
     async function update(){
       const motion=visible&&!document.hidden&&!reduced.matches;
       element!.classList.toggle('moving',motion);
@@ -36,21 +75,23 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     const resize=new ResizeObserver(size);
     intersection.observe(element);resize.observe(element);
     let timer=0;
-    const afterLoad=()=>{timer=window.setTimeout(()=>{ready=true;void update();},1600);};
+    const afterLoad=()=>{timer=window.setTimeout(()=>{ready=true;void update();},1150);};
     if(document.readyState==='complete')afterLoad();else window.addEventListener('load',afterLoad,{once:true});
     reduced.addEventListener('change',update);desktop.addEventListener('change',update);
     document.addEventListener('visibilitychange',update);window.addEventListener('scroll',scroll,{passive:true});
     return ()=>{
-      disposed=true;clearTimeout(timer);intersection.disconnect();resize.disconnect();renderer?.dispose();
+      disposed=true;clearTimeout(timer);intersection.disconnect();resize.disconnect();chapters.disconnect();
+      element.removeEventListener('pointermove',move);element.removeEventListener('pointerleave',center);renderer?.dispose();
       reduced.removeEventListener('change',update);desktop.removeEventListener('change',update);
       document.removeEventListener('visibilitychange',update);window.removeEventListener('scroll',scroll);
       window.removeEventListener('load',afterLoad);
     };
   },[scene]);
-  return <>
+  return <div className="night-world" ref={world} data-chapter="home" aria-hidden="true">
     <picture className="night-art"><source media="(max-width:600px)" srcSet="/waterfront-mobile.webp"/><img ref={poster} src="/waterfront.webp" alt="" fetchPriority="high"/></picture>
     <canvas ref={surface} className="night-water" aria-hidden="true" hidden/>
+    <div className="world-illumination"/>
     <div className="night-atmos" aria-hidden="true"><i/><b/></div>
-  </>;
+  </div>;
 }
 
