@@ -1,8 +1,45 @@
-.arrival-mark{position:absolute;inset:29% 17% auto auto;width:clamp(175px,17vw,275px);height:auto;z-index:1;opacity:0;filter:drop-shadow(0 3px 16px #09070fcc);pointer-events:none}
-[data-arrival="playing"] .arrival-mark{animation:arrival-brand 2.75s var(--studio-ease) both}
-@keyframes arrival-brand{0%,28%{opacity:0;transform:translateY(8px)}53%,69%{opacity:.94;transform:none}100%{opacity:0}}
-[data-arrival="playing"] .hero-actions{animation:arrival-actions 360ms var(--studio-ease) 1.92s both}
-@keyframes arrival-actions{from{transform:translateY(4px)}to{transform:none}}
+/* The cinematic surface is decorative. The live homepage remains operable beneath it. */
+.studio-shell[data-arrival="playing"]>.night-world {
+  z-index:55;
+  transform:none;
+}
+[data-arrival="playing"] .night-world :is(.night-art,.night-atmos,.world-illumination) {visibility:hidden}
+[data-arrival="playing"] .night-world .night-water {z-index:0}
+.gateway-brand {
+  position:absolute;
+  z-index:1;
+  inset:50% auto auto 50%;
+  transform:translate(-50%,-50%);
+  width:min(72vw,510px);
+  text-align:center;
+  pointer-events:none;
+  opacity:0;
+}
+.gateway-brand img {
+  display:block;
+  width:min(100%,460px);
+  height:auto;
+  margin:auto;
+  filter:drop-shadow(0 4px 10px #080a129e) drop-shadow(0 0 28px #101028cd);
+}
+[data-arrival="playing"] .gateway-brand {animation:gateway-brand 6s both}
+.gateway-identity {
+  display:grid;
+  gap:3px;
+  margin-top:19px;
+  font:500 clamp(13px,1.55vw,20px)/1.4 var(--studio-body);
+  color:#fff;
+  text-shadow:0 2px 10px #080a12,0 0 16px #080a12;
+  opacity:0;
+}
+.gateway-identity strong {font-weight:750;font-size:1.18em}
+[data-arrival="playing"] .gateway-identity {animation:gateway-identity 6s both}
+@keyframes gateway-brand {
+  0%,41.667% {opacity:0;transform:translate(-50%,-46%)}
+  54%,71% {opacity:1;transform:translate(-50%,-50%)}
+  85%,100% {opacity:0;transform:translate(-50%,-52%)}
+}
+@keyframes gateway-identity {0%,66.667%{opacity:0}73%,81%{opacity:1}93%,100%{opacity:0}}
 .arrival-skip{position:fixed;z-index:60;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-height:44px;padding:0 15px;background:#17192d;color:#f5f3fa;border:1px solid #b9a5e8;border-radius:8px;font:650 .875rem var(--studio-body);cursor:pointer}
 .arrival-skip[hidden]{display:none}
 .studio-shell :is(.night-button,.studio-link,.arrival-skip,.menu-toggle,summary,nav a){-webkit-tap-highlight-color:transparent}
@@ -13,5 +50,18 @@
 .chapter details[open]>summary{color:#f5f3fa}
 .package-filter label:active span{border-color:#ebdfff}
 .arrival-skip:hover,.menu-toggle:hover{background:#29243f}
+@media(max-width:600px){.gateway-brand{width:78vw}.gateway-identity{margin-top:12px}}
 @media(min-width:681px) and (max-height:480px){.night-nav nav.open{max-height:calc(100dvh - 98px);overflow:auto}}
-@media(prefers-reduced-motion:reduce){.arrival-mark,.arrival-skip{display:none!important}.studio-shell :is(.night-button,.studio-link,.menu-toggle):active{transform:none}}
+@media(prefers-reduced-motion:reduce){.gateway-brand,.arrival-skip{display:none!important}.studio-shell :is(.night-button,.studio-link,.menu-toggle):active{transform:none}}
+/* The live backdrop remains in its resting plane while the gateway surface is raised. */
+.studio-shell[data-arrival="playing"]::before {
+  content:"";
+  position:fixed;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  background:#0b0d19 url("/waterfront.webp") center / cover no-repeat;
+}
+@media(max-width:600px) {
+  .studio-shell[data-arrival="playing"]::before {background-image:url("/waterfront-mobile.webp")}
+}

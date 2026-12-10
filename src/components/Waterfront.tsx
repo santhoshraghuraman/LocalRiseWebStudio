@@ -20,32 +20,39 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const desktop=matchMedia('(min-width: 601px)');
     const touchOnly=matchMedia('(pointer: coarse) and (hover: none)');
-    const eligible = () => desktop.matches && !touchOnly.matches;
+    const fullWater = () => desktop.matches && !touchOnly.matches;
+    const device = navigator as Navigator & {deviceMemory?: number;connection?: {saveData?: boolean}};
+    let compactReady = false;
+    const compactGateway = () => compactReady && (touchOnly.matches || innerWidth < 601)
+      && !device.connection?.saveData && navigator.hardwareConcurrency >= 4
+      && (device.deviceMemory ?? 4) >= 4;
+    const eligible = () => fullWater() || compactGateway();
     let ready=false,visible=false,disposed=false,pending=false,attempted=false;
     let renderer:ReturnType<typeof water>;
-    let arrivalAllowed = !location.hash && scrollY < 32;
+    let arrivalAllowed = !location.hash && scrollY < 32 && !device.connection?.saveData;
+    const sessionKey = 'local-rise-gateway-v1';
+    try { if(sessionStorage.getItem(sessionKey)) arrivalAllowed=false; } catch { /* Optional storage. */ }
     const finish = () => {
       element.dataset.arrival='settled';
       const restoreFocus=document.activeElement===skipButton;
       skipButton.hidden=true;
+      if(!fullWater()){renderer?.stop();canvas!.hidden=true;}
       if(restoreFocus){
         document.getElementById('main')?.focus({preventScroll:true});
       }
     };
     const interrupt = () => {
       arrivalAllowed=false;
-      renderer?.finishArrival();
+      if(element.dataset.arrival==='playing')renderer?.finishArrival();
+      else if(!skipButton.hidden)finish();
     };
-    const markArrival = () => {
-      if(!arrivalAllowed || scrollY>=32)return;
+    const markArrival = (gateway: HTMLImageElement) => {
+      if(!arrivalAllowed || scrollY>=32 || !renderer?.arrive(gateway,finish))return false;
       arrivalAllowed=false;
-      try{
-        if(sessionStorage.getItem('local-rise-arrival-v1'))return;
-        sessionStorage.setItem('local-rise-arrival-v1','1');
-      }catch{ /* Storage can be restricted. The experience remains optional. */ }
+      try { sessionStorage.setItem(sessionKey,'1'); } catch { /* Optional storage. */ }
       element.dataset.arrival='playing';
       skipButton.hidden=false;
-      renderer?.arrive(finish);
+      return true;
     };
     const key = (event: KeyboardEvent) => {
       if(event.key==='Escape' || (event.key!=='Tab' && event.target!==skipButton)) interrupt();
@@ -55,6 +62,10 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     window.addEventListener('pointerdown',touch,{passive:true});
     window.addEventListener('hashchange',interrupt);
     skipButton.addEventListener('click',interrupt);
+    const focusSite = (event: FocusEvent) => {
+      if(event.target!==skipButton && element.dataset.arrival==='playing')interrupt();
+    };
+    element.addEventListener('focusin',focusSite);
     const size=()=>renderer?.size(layer.clientWidth,layer.clientHeight);
     const pointer = matchMedia('(pointer: fine) and (hover: hover)');
     let pointerX=0,pointerY=0;
@@ -100,7 +111,12 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     async function update(){
       const motion=visible&&!document.hidden&&!reduced.matches;
       element!.classList.toggle('moving',motion);
-      if(!motion||!eligible()){renderer?.stop();canvas!.hidden=true;return;}
+      if(!motion||!eligible()){
+        renderer?.stop();canvas!.hidden=true;
+        if(!skipButton!.hidden)interrupt();
+        return;
+      }
+      if(!fullWater()&&!arrivalAllowed&&element!.dataset.arrival!=='playing')return;
       if(!ready||pending)return;
       if(!renderer&&!attempted){
         attempted=pending=true;
@@ -108,24 +124,62 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
           await image!.decode();
           const module=await import('./waterRenderer');
           if(!disposed){
-            renderer=module.water(canvas!,image!);
-            if(renderer && visible && !document.hidden && !reduced.matches && eligible())markArrival();
+            renderer=module.water(canvas!,image!,!fullWater());
+            if(renderer && arrivalAllowed && visible && !document.hidden && !reduced.matches && eligible()){
+              const gateway = new Image();
+              gateway.src = fullWater() ? (innerWidth >= 1800 ? '/gateway/waterfront-large.webp' : '/gateway/waterfront.webp') : '/gateway/waterfront-small.webp';
+              skipButton!.hidden=false;
+              try {
+                await gateway.decode();
+                if(!disposed && visible && !document.hidden && !reduced.matches && eligible() && markArrival(gateway)){
+                  canvas!.hidden=false;
+                  size();
+                  renderer.start();
+                }else if(!disposed && !skipButton!.hidden)finish();
+              }catch{if(!disposed && !skipButton!.hidden)finish();}
+            }
           }
         }catch{ /* The poster remains visible. */ }
         finally{pending=false;}
       }
       if(!renderer||disposed||!visible||document.hidden||reduced.matches||!eligible())return;
+      if(!fullWater()&&element!.dataset.arrival!=='playing')return;
       if(canvas!.hidden){canvas!.hidden=false;size();}
       scroll();renderer.start();
     }
     const intersection=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;void update();});
     const resize=new ResizeObserver(size);
     intersection.observe(element);resize.observe(layer);
-    let timer=0, idle=0;
-    const prepare = () => { ready=true; void update(); };
+    let timer=0, idle=0, probeFrame=0;
+    const prepare = () => {
+      if(fullWater() || !arrivalAllowed || reduced.matches || document.hidden){
+        ready=true;
+        void update();
+        return;
+      }
+      // Sample real compositor cadence before allocating a GPU context on touch screens.
+      let previous=0, samples=0, delayed=0;
+      const probe = (now:number) => {
+        if(disposed)return;
+        if(!arrivalAllowed || document.hidden || reduced.matches){ready=true;void update();return;}
+        if(previous){
+          samples++;
+          if(now-previous>29)delayed++;
+        }
+        previous=now;
+        if(samples<24){
+          probeFrame=requestAnimationFrame(probe);
+          return;
+        }
+        compactReady=delayed<3;
+        ready=true;
+        void update();
+      };
+      probeFrame=requestAnimationFrame(probe);
+    };
     const afterLoad = () => {
       timer=window.setTimeout(()=>{
-        if(eligible() && 'requestIdleCallback' in window){
+        if((fullWater() || arrivalAllowed) && 'requestIdleCallback' in window){
           idle=window.requestIdleCallback(prepare,{timeout:250});
         }else{
           prepare();
@@ -139,7 +193,7 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     canvas.addEventListener('webglcontextlost',contextLost); canvas.addEventListener('webglcontextrestored',contextRestored);
     document.addEventListener('visibilitychange',update);window.addEventListener('scroll',scroll,{passive:true});
     return ()=>{
-      disposed=true;clearTimeout(timer);if(idle)window.cancelIdleCallback(idle);intersection.disconnect();resize.disconnect();chapters?.disconnect();
+      disposed=true;clearTimeout(timer);cancelAnimationFrame(probeFrame);if(idle)window.cancelIdleCallback(idle);intersection.disconnect();resize.disconnect();chapters?.disconnect();
       window.removeEventListener('resize',watchChapters);
       window.removeEventListener('pointermove',move);element.removeEventListener('pointerleave',center);renderer?.dispose();
       reduced.removeEventListener('change',update);desktop.removeEventListener('change',update);touchOnly.removeEventListener('change',update);
@@ -148,7 +202,7 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
       window.removeEventListener('keydown',key);
       window.removeEventListener('pointerdown',touch);
       window.removeEventListener('hashchange',interrupt);
-      skipButton.removeEventListener('click',interrupt);
+      skipButton.removeEventListener('click',interrupt);element.removeEventListener('focusin',focusSite);
       canvas.removeEventListener('webglcontextlost',contextLost); canvas.removeEventListener('webglcontextrestored',contextRestored);
     };
   },[scene]);
@@ -157,7 +211,10 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     <picture className="night-art"><source media="(max-width:600px)" srcSet="/waterfront-mobile.webp"/><img ref={poster} src="/waterfront.webp" alt="" fetchPriority="high"/></picture>
     <canvas ref={surface} className="night-water" aria-hidden="true" hidden/>
     <div className="world-illumination"/>
-    <img className="arrival-mark" src="/brand/logo-horizontal-dark.webp" alt="" width="240" height="60"/>
+    <div className="gateway-brand">
+      <img className="arrival-mark" src="/brand/logo-horizontal-dark.webp" alt="" width="460" height="123"/>
+      <div className="gateway-identity"><strong>Santhosh R</strong><span>Freelance Web &amp; Mobile App Developer</span></div>
+    </div>
     <div className="night-atmos" aria-hidden="true"><i/><b/></div>
   </div>
   <button ref={skip} className="arrival-skip" type="button" hidden>Skip intro</button>
