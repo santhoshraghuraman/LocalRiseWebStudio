@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Phone, ArrowUpRight, Copy, Check } from 'lucide-react';
+import { ArrowUpRight, Copy, Check } from 'lucide-react';
 import { getWhatsAppUrl } from '../utils/whatsapp';
 
 export const ContactSection: React.FC = () => {
@@ -10,8 +10,6 @@ export const ContactSection: React.FC = () => {
 
   const WHATSAPP_NUMBER_PLAIN = '+91 95974 82991';
   const WHATSAPP_RAW_NUMBER = '919597482991';
-  const PHONE_CALL_DISPLAY = '+91 7418 562 267';
-  const PHONE_CALL_TEL = '+917418562267';
 
   const handleCopyWhatsAppNumber = () => {
     navigator.clipboard.writeText(WHATSAPP_NUMBER_PLAIN);
@@ -112,36 +110,6 @@ ${customNotes.trim() ? `Details: ${customNotes.trim()}` : "Please let me know th
                 </div>
               </div>
 
-              {/* Divider */}
-              <div className="border-t border-[#D8E2ED]" />
-
-              {/* 2. Phone Contact — Call Directly */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-blue-100/80 text-blue-700 flex items-center justify-center shrink-0 border border-blue-200/60">
-                    <Phone className="w-5 h-5 text-[#0066FF]" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-bold text-[#4B5E78] tracking-wider uppercase">
-                      Call Directly
-                    </span>
-                    <div className="text-lg font-extrabold text-[#0D1B3D]">
-                      {PHONE_CALL_DISPLAY}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <a
-                    href={`tel:${PHONE_CALL_TEL}`}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-bold text-white bg-[#0066FF] hover:bg-[#0052CC] active:bg-[#0040A8] rounded-xl shadow-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066FF]"
-                    aria-label={`Call directly at ${PHONE_CALL_DISPLAY}`}
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>Call Now</span>
-                  </a>
-                </div>
-              </div>
             </div>
 
             {/* Note Below Contact Panel */}

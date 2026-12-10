@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Mail, Phone } from 'lucide-react';
+import { ArrowUpRight, Mail } from 'lucide-react';
 import { PRICING_PACKAGES, SERVICES_DATA } from '../data/content';
 import { createEnquiry, enquiryEmail, STUDIO_EMAIL } from '../utils/enquiry';
 import type { EnquirySelection } from '../utils/enquiry';
@@ -15,7 +15,7 @@ export function Enquiry({ selection, onSelection }: { selection: EnquirySelectio
   return <section id="contact" className="chapter connection"><div className="chapter-inner contact-layout">
     <header className="chapter-heading"><p className="eyebrow">Contact</p><h2>Tell me what you’re building</h2>
       <p>Share what you need, when you need it and what you’ve budgeted. If you’re outside India, include your time zone or preferred meeting window.</p>
-      <div className="contact-links"><a href={`mailto:${STUDIO_EMAIL}`}><Mail/>{STUDIO_EMAIL}</a><a href={getWhatsAppUrl()}><ArrowUpRight/>WhatsApp {WHATSAPP_PHONE_DISPLAY}</a><a href="tel:+917418562267"><Phone/>Call +91 7418 562 267</a></div>
+      <div className="contact-links"><a href={`mailto:${STUDIO_EMAIL}`}><Mail/>{STUDIO_EMAIL}</a><a href={getWhatsAppUrl()}><ArrowUpRight/>WhatsApp {WHATSAPP_PHONE_DISPLAY}</a></div>
     </header>
     <form className="enquiry-form" onSubmit={event=>{event.preventDefault(); if(message) setPreview(true);}}>
       <label htmlFor="enquiry-service">Service or package</label>
