@@ -11,7 +11,12 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement) {
     `precision mediump float;
     uniform sampler2D poster;
     uniform vec2 size,photo;
-    uniform float clock,tier,depth;
+    uniform float clock,tier,depth,arrival;
+
+    // Perspective projection onto a plane at z. The rest pose matches the poster.
+    vec2 projectPlane(vec2 p, vec2 fit, float z, vec3 camera) {
+      return ((p-.5)*(1.-camera.z/z)+camera.xy/z)*fit+.5;
+    }
     void main(){
       vec2 p=gl_FragCoord.xy/size; p.y=1.-p.y;
       vec2 fit=min(vec2(1.),vec2(size.x*photo.y/(size.y*photo.x),size.y*photo.x/(size.x*photo.y)));
@@ -23,7 +28,26 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement) {
       float fresnel=pow(clamp(1.-(p.y-.54)*3.,0.,1.),3.);
       c+=vec3(.58,.46,.73)*max(0.,a*b)*(.006+fresnel*.012);
       float mask=smoothstep(.575,.625,p.y)*(1.-smoothstep(.73,.81,p.y))*smoothstep(.015,.09,p.x)*(1.-smoothstep(.52,.69,p.x));
-      gl_FragColor=vec4(c,mask*.87);
+      vec4 water=vec4(c,mask*.87);
+      if(arrival>=0.) {
+        float progress=clamp(arrival/2.75,0.,1.);
+        float travel=1.-smoothstep(0.,1.,progress);
+        vec3 camera=vec3(-.034,.014,-.16)*travel;
+        // Far sky, city plane and near waterfront are image-based depth layers.
+        vec3 farField=texture2D(poster,projectPlane(p,fit,4.5,camera)).rgb;
+        vec3 city=texture2D(poster,projectPlane(p,fit,2.15,camera)).rgb;
+        vec2 nearUV=projectPlane(p,fit,1.1,camera);
+        vec3 shore=texture2D(poster,nearUV+vec2(w,w*.12)*mask).rgb;
+        float cityEdge=smoothstep(.27,.57,p.y);
+        float nearEdge=smoothstep(.59,.84,p.y);
+        vec3 graded=mix(mix(farField,city,cityEdge),shore,nearEdge);
+        float moon=1.-smoothstep(.02,.76,distance(p,vec2(.48,.31)));
+        graded+=vec3(.047,.032,.083)*moon*sin(progress*3.14159);
+        float blend=smoothstep(.72,1.,progress);
+        gl_FragColor=mix(vec4(graded,1.),water,blend);
+      }else{
+        gl_FragColor=water;
+      }
     }`
   ];
   for(const [index,source] of sources.entries()){
@@ -44,9 +68,12 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement) {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
   const uniform = (name:string)=>gl.getUniformLocation(program,name);
-  const size=uniform('size'), clock=uniform('clock'), quality=uniform('tier'), depth=uniform('depth');
+  const size=uniform('size'), clock=uniform('clock'), quality=uniform('tier'), depth=uniform('depth'), arrival=uniform('arrival');
+  gl.uniform1f(arrival,-1);
   gl.uniform2f(uniform('photo'),image.naturalWidth,image.naturalHeight);
   let width=1,height=1,tier=1,previous=0,elapsed=0,id=0,goal=1000/60,good=0,bad=0;
+  let startTime: number | undefined;
+  let onArrivalEnd: (()=>void) | undefined;
   let intervals:number[]=[];
   const calibration:number[]=[];
   const requested=new URLSearchParams(location.search).get('waterTier');
@@ -80,14 +107,31 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement) {
         intervals=[];
       }
     }
-    previous=now;gl!.uniform1f(clock,elapsed);gl!.drawArrays(gl!.TRIANGLES,0,3);
+    previous=now;
+    if(startTime!==undefined){
+      const duration=(now-startTime)/1000;
+      if(duration>=2.75) finishArrival();
+      else gl!.uniform1f(arrival,duration);
+    }
+    gl!.uniform1f(clock,elapsed);
+    gl!.drawArrays(gl!.TRIANGLES,0,3);
     id=requestAnimationFrame(tick);
   }
-  function stop(){cancelAnimationFrame(id);id=previous=good=bad=0;intervals=[];}
+  function finishArrival(){
+    if(startTime===undefined)return;
+    startTime=undefined;
+    gl!.uniform1f(arrival,-1);
+    const done=onArrivalEnd;
+    onArrivalEnd=undefined;
+    done?.();
+  }
+  function stop(){cancelAnimationFrame(id);id=previous=good=bad=0;intervals=[];finishArrival();}
   return {
     size(w:number,h:number){width=w;height=h;resize();},
     scroll(y:number){gl.uniform1f(depth,Math.min(y,600)*.0000015);},
     start(){if(!id&&!gl.isContextLost())id=requestAnimationFrame(tick);},
+    arrive(done:()=>void){startTime=performance.now();onArrivalEnd=done;},
+    finishArrival,
     stop,
     dispose(){stop();dispose();}
   };
