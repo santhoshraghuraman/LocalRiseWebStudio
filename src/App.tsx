@@ -110,7 +110,7 @@ export function App() {
       <Suspense fallback={null}><Enquiry selection={selection} onSelection={selectEnquiry}/></Suspense>
     </main>
     <footer id="waterfront-footer" className="studio-footer"><div className="chapter-inner footer-grid">
-      <div><a href="#home"><img src="/logo-horizontal-dark.svg" width="185" height="48" alt="Local Rise Web Studio"/></a><p>Independent software development studio</p></div>
+      <div><a href="#home"><img src="/brand/logo-horizontal-dark.webp" width="185" height="48" alt="Local Rise Web Studio"/></a><p>Independent software development studio</p></div>
       <nav aria-label="Footer navigation"><a href="#portfolio">Work</a><a href="#services">Services</a><a href="#pricing">Pricing</a><a href="#process">Process</a><a href="#about">Founder</a><a href="#contact">Contact</a></nav>
       <div className="footer-contact"><a href={`mailto:${STUDIO_EMAIL}`}>{STUDIO_EMAIL}</a><a href={getWhatsAppUrl()}>{WHATSAPP_PHONE_DISPLAY}</a><a className="studio-link" href="#home">Back to top <ArrowUp /></a></div>
       <p className="copyright">© 2026 Local Rise Web Studio. All rights reserved.</p>

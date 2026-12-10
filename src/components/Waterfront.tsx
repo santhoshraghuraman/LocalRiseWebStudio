@@ -157,7 +157,7 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     <picture className="night-art"><source media="(max-width:600px)" srcSet="/waterfront-mobile.webp"/><img ref={poster} src="/waterfront.webp" alt="" fetchPriority="high"/></picture>
     <canvas ref={surface} className="night-water" aria-hidden="true" hidden/>
     <div className="world-illumination"/>
-    <img className="arrival-mark" src="/logo-horizontal-dark.svg" alt="" width="240" height="60"/>
+    <img className="arrival-mark" src="/brand/logo-horizontal-dark.webp" alt="" width="240" height="60"/>
     <div className="night-atmos" aria-hidden="true"><i/><b/></div>
   </div>
   <button ref={skip} className="arrival-skip" type="button" hidden>Skip intro</button>

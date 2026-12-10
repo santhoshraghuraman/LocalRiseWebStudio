@@ -1,5 +1,4 @@
 import React from 'react';
-import exactLogoImg from '../assets/images/logo_exact_1790997273823.jpeg';
 
 interface LocalRiseLogoProps {
   variant?: 'horizontal' | 'full' | 'icon';
@@ -21,7 +20,7 @@ export const LocalRiseLogo: React.FC<LocalRiseLogoProps> = ({
     return (
       <div className={`inline-flex flex-col items-center select-none ${className}`}>
         <img
-          src={isDark ? '/logo-dark.svg' : exactLogoImg}
+          src={isDark ? '/brand/logo-horizontal-dark.webp' : '/brand/logo-full.jpg'}
           alt="Local Rise Web Studio - Official Logo"
           style={{ width: `${computedWidth}px`, maxWidth: '100%' }}
           className={`h-auto object-contain drop-shadow-xs transition-transform duration-200 hover:scale-[1.02] ${!isDark ? 'mix-blend-multiply' : ''}`}
@@ -38,7 +37,7 @@ export const LocalRiseLogo: React.FC<LocalRiseLogoProps> = ({
         style={{ width: iconSize, height: iconSize }}
       >
         <img
-          src={isDark ? '/logo-dark.svg' : exactLogoImg}
+          src="/brand/logo-icon.webp"
           alt="Local Rise Brand Icon"
           className={`w-full h-full object-contain ${!isDark ? 'mix-blend-multiply' : ''}`}
           loading="eager"
@@ -48,7 +47,7 @@ export const LocalRiseLogo: React.FC<LocalRiseLogoProps> = ({
   }
 
   // Horizontal variant (Ideal for Top Navbar & Section Headers)
-  const horizontalSrc = isDark ? '/logo-horizontal-dark.svg' : '/logo-horizontal.svg';
+  const horizontalSrc = isDark ? '/brand/logo-horizontal-dark.webp' : '/brand/logo-horizontal-light.webp';
   return (
     <div className={`inline-flex items-center select-none ${className}`}>
       <img

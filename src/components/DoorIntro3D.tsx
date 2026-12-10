@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import logoImg from '../assets/images/logo_exact_1790997273823.jpeg';
+const logoImg = '/brand/logo-horizontal-dark.webp';
 
 export const DoorIntro3D: React.FC = () => {
   const mountRef = useRef<HTMLDivElement>(null);
