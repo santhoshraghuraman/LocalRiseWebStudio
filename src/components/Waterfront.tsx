@@ -4,8 +4,8 @@ import type { water } from './waterRenderer';
 
 // Shared lighting presets for the chapter currently crossing the viewport.
 const states = [
-  ['home', .38], ['portfolio', .32], ['services', .26], ['pricing', .20],
-  ['process', .21], ['about', .26], ['experience', .32], ['contact', .22],
+  ['home', .38], ['portfolio', .61], ['services', .53], ['pricing', .34],
+  ['process', .48], ['about', .42], ['experience', .41], ['contact', .32], ['waterfront-footer', .25],
 ] as const;
 
 export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
@@ -39,18 +39,25 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
       place();
     };
     const center=()=>{pointerX=pointerY=0;place();};
-    const chapters=new IntersectionObserver(entries=>{
-      const current=entries.find(entry=>entry.isIntersecting);
-      const state=states.find(([id])=>id===current?.target.id);
-      if(layer && state){
-        layer.dataset.chapter=state[0];
-        layer.style.setProperty('--chapter-light',String(state[1]));
+    let chapters: IntersectionObserver | undefined;
+    const watchChapters = () => {
+      chapters?.disconnect();
+      const margin = Math.round(innerHeight * .42);
+      chapters = new IntersectionObserver(entries => {
+        const current = entries.find(entry => entry.isIntersecting);
+        const state = states.find(([id]) => id === current?.target.id);
+        if(state){
+          layer.dataset.chapter = state[0];
+          layer.style.setProperty('--chapter-light', String(state[1]));
+        }
+      }, { rootMargin: `-${margin}px 0px -${margin}px 0px` });
+      for(const [id] of states){
+        const section = document.getElementById(id);
+        if(section) chapters.observe(section);
       }
-    },{rootMargin:'-30% 0px -55% 0px'});
-    for(const [id] of states){
-      const section=document.getElementById(id);
-      if(section)chapters.observe(section);
-    }
+    };
+    watchChapters();
+    window.addEventListener('resize', watchChapters, { passive:true });
     window.addEventListener('pointermove',move,{passive:true});
     element.addEventListener('pointerleave',center);
     async function update(){
@@ -83,7 +90,8 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     canvas.addEventListener('webglcontextlost',contextLost); canvas.addEventListener('webglcontextrestored',contextRestored);
     document.addEventListener('visibilitychange',update);window.addEventListener('scroll',scroll,{passive:true});
     return ()=>{
-      disposed=true;clearTimeout(timer);intersection.disconnect();resize.disconnect();chapters.disconnect();
+      disposed=true;clearTimeout(timer);intersection.disconnect();resize.disconnect();chapters?.disconnect();
+      window.removeEventListener('resize',watchChapters);
       window.removeEventListener('pointermove',move);element.removeEventListener('pointerleave',center);renderer?.dispose();
       reduced.removeEventListener('change',update);desktop.removeEventListener('change',update);
       document.removeEventListener('visibilitychange',update);window.removeEventListener('scroll',scroll);
