@@ -128,3 +128,18 @@
   .step-marker{margin:0 0 10px -44px;width:34px;height:34px}
   #process .chapter-heading{margin-bottom:28px}
 }
+
+/* Reserve the normal chapter flow while offscreen content waits for layout and paint. */
+@media (max-width: 680px) {
+  main > .chapter {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--chapter-reserve);
+  }
+  #portfolio { --chapter-reserve: clamp(1854px, calc(219vw + 1153px), 2529px); }
+  #services { --chapter-reserve: clamp(1959px, calc(3079px - 244vw), 2309px); }
+  #pricing { --chapter-reserve: clamp(5380px, calc(7125px - 291vw), 6194px); }
+  #pricing:has(.package[hidden]) { --chapter-reserve: 1230px; }
+  #process { --chapter-reserve: clamp(942px, calc(1381px - 73vw), 1147px); }
+  #about { --chapter-reserve: clamp(454px, calc(850px - 81vw), 592px); }
+  #contact { --chapter-reserve: clamp(821px, calc(1014px - 32vw), 911px); }
+}

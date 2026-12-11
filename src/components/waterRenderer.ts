@@ -1,5 +1,6 @@
-export function water(canvas: HTMLCanvasElement, image: HTMLImageElement, compact = false) {
-  const gl = canvas.getContext('webgl', {alpha:true, depth:false, antialias:false,premultipliedAlpha:false,failIfMajorPerformanceCaveat:compact});
+export function water(canvas: HTMLCanvasElement | OffscreenCanvas, image: HTMLImageElement | null, compact = false) {
+  const element = 'dataset' in canvas ? canvas : undefined;
+  const gl = canvas.getContext('webgl', {alpha:true, depth:false, antialias:false,premultipliedAlpha:false,failIfMajorPerformanceCaveat:compact}) as WebGLRenderingContext | null;
   if (!gl) return;
   const program=gl.createProgram()!;
   const buffer=gl.createBuffer();
@@ -87,11 +88,12 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement, compac
   for(const [index,source] of sources.entries()){
     const shader=gl.createShader(index ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER)!;
     shaders.push(shader);gl.shaderSource(shader,source);gl.compileShader(shader);
-    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){dispose();return;}
     gl.attachShader(program,shader);
   }
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){dispose();return;}
+  for (const shader of shaders) { gl.detachShader(program, shader); gl.deleteShader(shader); }
+  shaders.length = 0;
   gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const point=gl.getAttribLocation(program,'point');
@@ -100,29 +102,32 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement, compac
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+  if (image) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
   const uniform = (name:string)=>gl.getUniformLocation(program,name);
   const size=uniform('size'), clock=uniform('clock'), quality=uniform('tier'), depth=uniform('depth'), arrival=uniform('arrival');
   gl.uniform1f(arrival,-1);
   gl.uniform1i(uniform('gateway'),1);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,texture);gl.activeTexture(gl.TEXTURE0);
-  gl.uniform2f(uniform('photo'),image.naturalWidth,image.naturalHeight);
+  gl.uniform2f(uniform('photo'),image?.naturalWidth ?? 1,image?.naturalHeight ?? 1);
   let width=1,height=1,tier=1,previous=0,elapsed=0,id=0,goal=1000/60,good=0,bad=0;
   let startTime: number | undefined;
   let onArrivalEnd: (()=>void) | undefined;
-  let intervals:number[]=[];
+  let samples=0, misses=0;
   const calibration:number[]=[];
   const requested=new URLSearchParams(location.search).get('waterTier');
   const fixed= requested!==null && /^[012]$/.test(requested) ? Number(requested) : undefined;
   if(fixed!==undefined) tier=fixed;
   function resize(){
-    const scale=Math.min(devicePixelRatio, (compact ? [.31,.42,.54] : [.40,.61,.84])[tier], 2048/width);
-    canvas.width=Math.max(1,Math.round(width*scale)); canvas.height=Math.max(1,Math.round(height*scale));
+    const scale=Math.min(globalThis.devicePixelRatio || 1, (compact ? [.31,.42,.54] : [.40,.61,.84])[tier], 2048/width);
+    const nextWidth=Math.max(1,Math.round(width*scale)), nextHeight=Math.max(1,Math.round(height*scale));
+    if (canvas.width !== nextWidth) canvas.width=nextWidth;
+    if (canvas.height !== nextHeight) canvas.height=nextHeight;
     gl!.viewport(0,0,canvas.width,canvas.height);gl!.uniform2f(size,canvas.width,canvas.height);
-    gl!.uniform1f(quality,tier);canvas.dataset.tier=String(tier);
+    gl!.uniform1f(quality,tier);if(element) element.dataset.tier=String(tier);
   }
   function tick(now:number){
-    if(gl!.isContextLost()){stop();canvas.hidden=true;return;}
+    if(gl!.isContextLost()){stop();if(element) element.hidden=true;return;}
     id=requestAnimationFrame(tick);
     if(previous){
       const delta=now-previous;
@@ -132,22 +137,25 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement, compac
         if(calibration.length===60){
           const fast=calibration.slice().sort((a,b)=>a-b)[15];
           goal=fast<=10.5 ? 1000/120 : Math.min(1000/60,fast);
-          canvas.dataset.targetMs=goal.toFixed(2);
+          if(element) element.dataset.targetMs=goal.toFixed(2);
         }
       }
-      if(fixed===undefined && (calibration.length===60 || elapsed>3) && delta>4) intervals.push(delta);
-      if(intervals.length===(compact?48:120)){
-        const misses=intervals.filter(x=>x>goal*1.5).length/intervals.length;
-        good=misses<.035 ? good+1 : 0;bad=misses>.14 ? bad+1 : 0;
+      if(fixed===undefined && (calibration.length===60 || elapsed>3) && delta>4){
+        samples++;
+        if(delta>goal*1.5) misses++;
+      }
+      if(samples===(compact?48:120)){
+        const ratio=misses/samples;
+        good=ratio<.035 ? good+1 : 0;bad=ratio>.14 ? bad+1 : 0;
         const next=bad>=2 ? Math.max(0,tier-1) : good>=4 ? Math.min(2,tier+1) : tier;
         if(next!==tier){tier=next;resize();good=bad=0;}
-        intervals=[];
+        samples=misses=0;
       }
     }
     previous=now;
     if(startTime!==undefined){
       const duration=(now-startTime)/1000;
-      if(duration>=6) finishArrival();
+      if(duration>=6) {finishArrival(); if(!id) return;}
       else gl!.uniform1f(arrival,duration);
     }
     gl!.uniform1f(clock,elapsed);
@@ -166,13 +174,15 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement, compac
     onArrivalEnd=undefined;
     done?.();
   }
-  function stop(){cancelAnimationFrame(id);id=previous=good=bad=0;intervals=[];finishArrival();}
+  function stop(){cancelAnimationFrame(id);id=previous=good=bad=0;samples=misses=0;finishArrival();}
   return {
     size(w:number,h:number){width=w;height=h;resize();},
     scroll(y:number){gl.uniform1f(depth,Math.min(y,600)*.0000015);},
     start(){if(!id&&!gl.isContextLost())id=requestAnimationFrame(tick);},
-    arrive(scene: HTMLImageElement, done:()=>void){
-      if(gl.isContextLost() || !scene.naturalWidth)return false;
+    arrive(scene: HTMLImageElement | ImageBitmap, done:()=>void){
+      const width='naturalWidth' in scene ? scene.naturalWidth : scene.width;
+      const height='naturalHeight' in scene ? scene.naturalHeight : scene.height;
+      if(gl.isContextLost() || !width)return false;
       gatewayTexture=gl.createTexture();
       if(!gatewayTexture)return false;
       gl.activeTexture(gl.TEXTURE1);
@@ -182,12 +192,13 @@ export function water(canvas: HTMLCanvasElement, image: HTMLImageElement, compac
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,scene);
       gl.activeTexture(gl.TEXTURE0);
-      gl.uniform2f(uniform('gatewaySize'),scene.naturalWidth,scene.naturalHeight);
+      gl.uniform2f(uniform('gatewaySize'),width,height);
       startTime=performance.now();
       onArrivalEnd=done;
       gl.uniform1f(arrival,0);
       return true;
     },
+    beginAt(epoch: number){ startTime=epoch-performance.timeOrigin; },
     finishArrival,
     stop,
     dispose(){stop();dispose();}

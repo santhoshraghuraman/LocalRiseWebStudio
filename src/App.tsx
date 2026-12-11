@@ -1,4 +1,4 @@
-import { Suspense, useRef, useState } from 'react';
+import { memo, Suspense, useCallback, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Bot, Code2, Globe2, Megaphone, Smartphone, ShoppingBag, Workflow } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -18,13 +18,26 @@ const technologies = [
   ['Integrations and delivery', 'Google Maps API · n8n · WhatsApp Cloud API · Gemini API · Git · Vercel'],
 ];
 
+const PackageCard = memo(function PackageCard({item, hidden, onSelect}: {
+  item: (typeof PRICING_PACKAGES)[number];
+  hidden: boolean;
+  onSelect: (next: EnquirySelection) => void;
+}) {
+  return <article className="package" data-price-kind={item.isStartingPrice ? "starting" : "fixed"} data-package={item.id} hidden={hidden}>
+            <h3>{item.title}</h3><p className="package-price">{item.price}{item.isStartingPrice && !item.price.includes('+') ? '+' : ''}</p><p className="price-kind">{item.isStartingPrice ? 'Starting price' : 'Fixed package'}</p>
+            {item.tagline&&<p>{item.tagline}</p>}
+            <details><summary>Inclusions and terms</summary><ul>{item.features.map(feature=><li key={feature}>{feature}</li>)}</ul>{item.disclaimer&&<p>{item.disclaimer}</p>}</details>
+            <a className="studio-link" href="#contact" onClick={()=>onSelect({packageId:item.id})}>Enquire about this package <ArrowRight /></a>
+          </article>;
+});
+
 export function App() {
   const [category, setCategory] = useState('all');
   const [selection, setSelection] = useState<EnquirySelection>({});
   const scene = useRef<HTMLDivElement>(null);
   const nearva = FEATURED_PROJECT_NEARVA;
 
-  const selectEnquiry = (next: EnquirySelection) => setSelection(next);
+  const selectEnquiry = useCallback((next: EnquirySelection) => setSelection(next), []);
   return <div className="studio-shell" ref={scene}>
     <Waterfront scene={scene} />
     <a className="skip-link" href="#main">Skip to content</a>
@@ -80,12 +93,7 @@ export function App() {
             <p aria-live="polite">{PRICING_PACKAGES.filter(item=>category==='all'||item.categoryId===category).length} packages shown</p>
             <a className="studio-link" href="#separate-charges">Separate charges <ArrowDown /></a>
           </div>
-          <div className="package-grid">{PRICING_PACKAGES.map(item=><Suspense key={item.id} fallback={null}><article className="package" data-price-kind={item.isStartingPrice ? "starting" : "fixed"} data-package={item.id} hidden={category!=='all'&&item.categoryId!==category}>
-            <h3>{item.title}</h3><p className="package-price">{item.price}{item.isStartingPrice && !item.price.includes('+') ? '+' : ''}</p><p className="price-kind">{item.isStartingPrice ? 'Starting price' : 'Fixed package'}</p>
-            {item.tagline&&<p>{item.tagline}</p>}
-            <details><summary>Inclusions and terms</summary><ul>{item.features.map(feature=><li key={feature}>{feature}</li>)}</ul>{item.disclaimer&&<p>{item.disclaimer}</p>}</details>
-            <a className="studio-link" href="#contact" onClick={()=>selectEnquiry({packageId:item.id})}>Enquire about this package <ArrowRight /></a>
-          </article></Suspense>)}</div>
+          <div className="package-grid">{PRICING_PACKAGES.map(item=><Suspense key={item.id} fallback={null}><PackageCard item={item} hidden={category!=='all'&&item.categoryId!==category} onSelect={selectEnquiry}/></Suspense>)}</div>
           <details id="separate-charges" className="extra-costs"><summary>Separate charges and exclusions</summary><p>Package prices cover the agreed scope. Separate and third-party charges apply unless included in the written quotation. Publishing already included in the quotation is charged once.</p><dl>{SEPARATE_CHARGES_DATA.map(item=><div key={item.id}><dt>{item.title} <strong>{item.cost}</strong></dt><dd>{item.description}</dd></div>)}</dl></details>
         </div>
       </section>

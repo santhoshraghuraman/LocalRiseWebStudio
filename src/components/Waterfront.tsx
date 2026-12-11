@@ -12,11 +12,12 @@ const states = [
 export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
   const poster=useRef<HTMLImageElement>(null);
   const surface=useRef<HTMLCanvasElement>(null);
+  const compactSurface=useRef<HTMLCanvasElement>(null);
   const world=useRef<HTMLDivElement>(null);
   const skip=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
-    const element=scene.current,image=poster.current,canvas=surface.current,layer=world.current,skipButton=skip.current;
-    if(!element||!image||!canvas||!layer||!skipButton)return;
+    const element=scene.current,image=poster.current,canvas=surface.current,layer=world.current,skipButton=skip.current,compactCanvas=compactSurface.current;
+    if(!element||!image||!canvas||!layer||!skipButton||!compactCanvas)return;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const desktop=matchMedia('(min-width: 601px)');
     const touchOnly=matchMedia('(pointer: coarse) and (hover: none)');
@@ -28,14 +29,19 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
       && (device.deviceMemory ?? 4) >= 4;
     const eligible = () => fullWater() || compactGateway();
     let ready=false,visible=false,disposed=false,pending=false,attempted=false;
+    let worker: Worker | undefined;
+    let compactAttempted=false;
+    let width=1,height=1;
     let renderer:ReturnType<typeof water>;
     let arrivalAllowed = !location.hash && scrollY < 32 && !device.connection?.saveData;
     const sessionKey = 'local-rise-gateway-v1';
     try { if(sessionStorage.getItem(sessionKey)) arrivalAllowed=false; } catch { /* Optional storage. */ }
     const finish = () => {
+      arrivalAllowed=false;
       element.dataset.arrival='settled';
       const restoreFocus=document.activeElement===skipButton;
       skipButton.hidden=true;
+      if(worker){worker.terminate();worker=undefined;compactCanvas.hidden=true;}
       if(!fullWater()){renderer?.stop();canvas!.hidden=true;}
       if(restoreFocus){
         document.getElementById('main')?.focus({preventScroll:true});
@@ -43,11 +49,11 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
     };
     const interrupt = () => {
       arrivalAllowed=false;
-      if(element.dataset.arrival==='playing')renderer?.finishArrival();
+      if(worker)finish();
+      else if(element.dataset.arrival==='playing')renderer?.finishArrival();
       else if(!skipButton.hidden)finish();
     };
-    const markArrival = (gateway: HTMLImageElement) => {
-      if(!arrivalAllowed || scrollY>=32 || !renderer?.arrive(gateway,finish))return false;
+    const markArrival = () => {
       arrivalAllowed=false;
       try { sessionStorage.setItem(sessionKey,'1'); } catch { /* Optional storage. */ }
       element.dataset.arrival='playing';
@@ -66,7 +72,30 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
       if(event.target!==skipButton && element.dataset.arrival==='playing')interrupt();
     };
     element.addEventListener('focusin',focusSite);
-    const size=()=>renderer?.size(layer.clientWidth,layer.clientHeight);
+    const size=()=>renderer?.size(width,height);
+    function prepareCompact() {
+      if(compactAttempted || !arrivalAllowed || scrollY>=32 || !compactCanvas) return;
+      compactAttempted=true;
+      try {
+        worker=new Worker(new URL('./waterWorker.ts',import.meta.url),{type:'module'});
+        worker.onerror=()=>finish();
+        worker.onmessage=({data})=>{
+          if(data!=='ready' || disposed || !arrivalAllowed || !visible || document.hidden || reduced.matches){
+            finish();
+            return;
+          }
+          const epoch=performance.timeOrigin+performance.now();
+          markArrival();
+          compactCanvas.hidden=false;
+          worker?.postMessage({type:'start',epoch});
+        };
+        const canvas=compactCanvas.transferControlToOffscreen();
+        skipButton!.hidden=false;
+        worker.postMessage({type:'prepare',canvas,width,height},[canvas]);
+      } catch {
+        finish();
+      }
+    }
     const pointer = matchMedia('(pointer: fine) and (hover: hover)');
     let pointerX=0,pointerY=0;
     function place(){
@@ -118,6 +147,10 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
       }
       if(!fullWater()&&!arrivalAllowed&&element!.dataset.arrival!=='playing')return;
       if(!ready||pending)return;
+      if(!fullWater() && 'transferControlToOffscreen' in compactCanvas! && typeof Worker !== 'undefined'){
+        prepareCompact();
+        return;
+      }
       if(!renderer&&!attempted){
         attempted=pending=true;
         try{
@@ -131,7 +164,8 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
               skipButton!.hidden=false;
               try {
                 await gateway.decode();
-                if(!disposed && visible && !document.hidden && !reduced.matches && eligible() && markArrival(gateway)){
+                if(!disposed && visible && !document.hidden && !reduced.matches && eligible() && arrivalAllowed && scrollY<32 && renderer.arrive(gateway,finish)){
+                  markArrival();
                   canvas!.hidden=false;
                   size();
                   renderer.start();
@@ -148,9 +182,14 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
       scroll();renderer.start();
     }
     const intersection=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;void update();});
-    const resize=new ResizeObserver(size);
+    const resize=new ResizeObserver(([entry])=>{
+      width=entry.contentRect.width;
+      height=entry.contentRect.height;
+      size();
+      worker?.postMessage({type:'resize',width,height});
+    });
     intersection.observe(element);resize.observe(layer);
-    let timer=0, idle=0, probeFrame=0;
+    let idle=0, probeFrame=0;
     const prepare = () => {
       if(fullWater() || !arrivalAllowed || reduced.matches || document.hidden){
         ready=true;
@@ -178,22 +217,20 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
       probeFrame=requestAnimationFrame(probe);
     };
     const afterLoad = () => {
-      timer=window.setTimeout(()=>{
-        if((fullWater() || arrivalAllowed) && 'requestIdleCallback' in window){
-          idle=window.requestIdleCallback(prepare,{timeout:250});
-        }else{
-          prepare();
-        }
-      },750);
+      if((fullWater() || arrivalAllowed) && 'requestIdleCallback' in window){
+        idle=window.requestIdleCallback(prepare);
+      }else{
+        prepare();
+      }
     };
     if(document.readyState==='complete')afterLoad();else window.addEventListener('load',afterLoad,{once:true});
     reduced.addEventListener('change',update);desktop.addEventListener('change',update);touchOnly.addEventListener('change',update);
-    const contextLost = (event: Event) => { event.preventDefault(); renderer?.stop(); canvas.hidden=true; };
+    const contextLost = (event: Event) => { event.preventDefault(); renderer?.dispose(); canvas.hidden=true; };
     const contextRestored = () => { renderer=undefined; attempted=false; void update(); };
     canvas.addEventListener('webglcontextlost',contextLost); canvas.addEventListener('webglcontextrestored',contextRestored);
     document.addEventListener('visibilitychange',update);window.addEventListener('scroll',scroll,{passive:true});
     return ()=>{
-      disposed=true;clearTimeout(timer);cancelAnimationFrame(probeFrame);if(idle)window.cancelIdleCallback(idle);intersection.disconnect();resize.disconnect();chapters?.disconnect();
+      disposed=true;worker?.terminate();cancelAnimationFrame(probeFrame);if(idle)window.cancelIdleCallback(idle);intersection.disconnect();resize.disconnect();chapters?.disconnect();
       window.removeEventListener('resize',watchChapters);
       window.removeEventListener('pointermove',move);element.removeEventListener('pointerleave',center);renderer?.dispose();
       reduced.removeEventListener('change',update);desktop.removeEventListener('change',update);touchOnly.removeEventListener('change',update);
@@ -210,6 +247,7 @@ export function Waterfront({scene}:{scene:RefObject<HTMLElement|null>}){
   <div className="night-world" ref={world} data-chapter="home" aria-hidden="true">
     <picture className="night-art"><source media="(max-width:600px)" srcSet="/waterfront-mobile.webp"/><img ref={poster} src="/waterfront.webp" alt="" fetchPriority="high"/></picture>
     <canvas ref={surface} className="night-water" aria-hidden="true" hidden/>
+    <canvas ref={compactSurface} className="night-water" aria-hidden="true" hidden/>
     <div className="world-illumination"/>
     <div className="gateway-brand">
       <img className="arrival-mark" src="/brand/logo-horizontal-dark.webp" alt="" width="460" height="123"/>
